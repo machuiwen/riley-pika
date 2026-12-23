@@ -1,0 +1,21 @@
+{
+  "name": "溪溪和 Pika 的奇妙探险",
+  "short_name": "Riley & Pika",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#087caa",
+  "background_color": "#087caa",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
