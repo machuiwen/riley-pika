@@ -29,7 +29,7 @@ return [
  ],
  pages:[
  page(0,'咔啦！溪溪刚翻开恐龙绘本，就和皮卡一起掉进了书里。咦，窝里的恐龙蛋呢？怎么只剩下一小片蛋壳了？|Crack! Riley opened her dinosaur book. In tumbled Riley and Pika! The big spotted egg was gone. Only a piece of shell was left.'),
- fork(0,'“我可没吃那颗蛋！”皮卡说完，把嘴巴闭得紧紧的。窝边有一串小脚印，草丛里传来沙沙声。先查哪条线索呢？|“I didn’t eat it!” Pika clamped his mouth shut. Tiny tracks by the nest. A rustle in the ferns. Which clue first?','🐾 看看脚印|Follow tracks','🌿 听听动静|Listen in'),
+ fork(0,'“我可没吃那颗蛋！”皮卡说完，把嘴巴闭得紧紧的。窝边有一串小脚印，草丛里传来沙沙声。|“I didn’t eat it!” Pika clamped his mouth shut. Tiny tracks by the nest. A rustle in the ferns. Which clue first?','🐾 看看脚印|Follow tracks','🌿 听听动静|Listen in'),
  result([1,5],'溪溪把手放在脚印旁边。“瞧，比我的手还小呢！”一串小脚印，弯弯曲曲地通向小溪。|Riley held her hand beside a print. “Smaller than my hand!” The tracks led to the stream beside a long squiggly line.','皮卡竖起耳朵。沙沙，沙沙……扑通！一片大叶子滑进小溪，露出了藏在叶子下面的小脚印。|Pika pricked up his ears. Rustle, roll, splash! A big leaf tumbled into the stream and uncovered a row of tracks.'),
  game(1,'哎呀，皮卡也在泥地上踩了几脚！咱们要找的脚印有三个尖尖角。找出两个这样的脚印吧！|Pika added his own tracks. What a mix-up! Find the two prints with three toes.',['paw','track','leaf','track'],[1,3],'找到啦！脚趾尖都朝着那边的石洞。|One, two! The toes point to a cave.','看看脚印的前面，数一数。哪两个都有三个尖尖角？|Count the tips. Look for three points.'),
  page(2,'石壁上也有一个大脚印！溪溪举起放大镜。“看，这是脚印化石。它已经在这里待了很久很久啦！”|Another footprint, right in the wall! Riley looked closely. Sand had covered an old muddy print. In time it became a fossil.'),

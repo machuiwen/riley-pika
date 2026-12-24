@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), world=$('#world'), modal=$('#modal');
 const storageKey='riley-pika-v1';
-const defaults={lang:'zh',rate:.9,voice:true,sound:true,fx:true,motion:true,saves:{},finished:{},last:null,remember:null,extra:false,family:false};
+const defaults={lang:'zh',rate:1,voice:true,sound:true,fx:true,motion:true,saves:{},finished:{},last:null,remember:null,extra:false,family:false};
 let state={...defaults},storageOK=true;
 try{Object.assign(state,JSON.parse(localStorage.getItem(storageKey)||'{}'))}catch{storageOK=false}
 let book=null,run=null,gameStep=0,feedback='',timer,challenge,objectUrls=[],screen='map',speaking=false,noticeGiven=false;

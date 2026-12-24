@@ -29,7 +29,7 @@ const test=(s,required=false)=>{
  assert.equal(spoken.at(-1),'Next');assert(done);seen.add(name);
 }
 for(const b of books){
- const ready=Object.values(clips).some(([name])=>name===b.id+'-1');
+ const ready=Object.values(clips).some(([name])=>name===b.id+'-1'||name===b.id+'r-1');
  for(const n of b.pages){
   const choice=n.choices?n.choices.map(x=>zh(x).split(' ').slice(1).join(' ')).join('，还是')+'？':'';
   for(const text of n.variants||[n.line])test(zh(text)+choice,ready);
