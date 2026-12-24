@@ -1,5 +1,5 @@
 /* Increment when changing a book or artwork. Only this app's files are cached. */
-const version='riley-pika-v1-zh-21b5e3e28135';
+const version='riley-pika-v1-zh-86481d7a80ff';
 const files=['./','index.html','manifest.webmanifest','app.js','providers.js','narration.js','stories.js','style.css',
  ...['heroes','gifts','map','portrait'].map(n=>'assets/'+n+'.webp'),
  ...[180,192,512].map(n=>'assets/icon-'+n+'.png'),
