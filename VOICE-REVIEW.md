@@ -17,6 +17,17 @@
 
 六篇正文及分支、两种结局、游戏反馈、插画互动、亲子对话与通关提示均已接入普通话录音。火山篇的三条独立图鉴讲解未能生成，仍使用设备语音或字幕。对应词条为“地球内部”“岩浆和熔岩”“浮石”。预录片段及设备语音都需要在最终听校时核对。
 
+## 试听入口
+
+[点这里听正式版](https://machuiwen.github.io/riley-pika/listen.html#dino-2)。下列片段的识别结果仍有疑点，需结合原音判断。
+
+- [恐龙谷第 2 页](https://machuiwen.github.io/riley-pika/listen.html#dino-2)复听“脚印”的两个声调和结尾问句。
+- [深海湾图鉴](https://machuiwen.github.io/riley-pika/listen.html#sea-f2)复听“鱿鱼”和“喷”，另核对“细菌”。
+- [身体岛送信结局](https://machuiwen.github.io/riley-pika/listen.html#body-12b)复听“小邮差”的“差”，另核对“消化液”。
+- [月亮湾开场](https://machuiwen.github.io/riley-pika/listen.html#moon-1)复听“着陆舱”。
+- [蘑菇林图鉴](https://machuiwen.github.io/riley-pika/listen.html#forest-f0)复听“胸、腹”和“腿”，另核对“真菌”和“菌丝”。
+- [火山岛第 4 页](https://machuiwen.github.io/riley-pika/listen.html#volcano-4)复听“橙色”，另核对“熔岩”和“空气”。
+
 ## 逐本修订
 
 以下是已经更换的普通话片段。数量包含分支、游戏提示和互动讲解。自动识别用于定位可疑读音，不能判断语气是否自然或所有声调是否准确。

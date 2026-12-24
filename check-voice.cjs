@@ -46,3 +46,19 @@ voice.read(l,{rate:1,done(){endings++}});const stale=box.player.onended;
 voice.stop();stale();assert.equal(endings,0);
 voice.read(l,{rate:1,done(){endings++}});box.player.onerror();assert.equal(endings,1);assert.equal(spoken.at(-1),words);
 console.log('PASS',seen.size,'recordings, Chinese → English, cancellation, fallback');
+// A slow device utterance can last longer than any startup timer.
+const deadlines=new Map();let scheduled=0,utterance,ended=false,cancelled=0;
+box.setTimeout=(f,ms)=>{deadlines.set(++scheduled,f);return scheduled};
+box.clearTimeout=id=>deadlines.delete(id);
+box.speechSynthesis.speak=u=>{utterance=u;u.onstart()};
+box.speechSynthesis.cancel=()=>{cancelled++};
+box.speechSynthesis.speaking=true;
+voice.read([{lang:'en-US',phrase:'A long pause.'}],{rate:.75,done(){ended=true}});
+const before=cancelled;
+for(let i=0;i<8;i++){
+ const [key,fn]=[...deadlines][0];deadlines.delete(key);fn();
+ assert.equal(cancelled,before);assert.equal(ended,false);
+}
+box.speechSynthesis.speaking=false;utterance.onend();
+assert(ended);assert.equal(deadlines.size,0);
+console.log('PASS device speech waits for completion at slow speeds');

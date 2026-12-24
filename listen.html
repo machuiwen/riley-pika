@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf5e9">
+<title>普通话试听 · 溪溪和 Pika 的奇妙探险</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173f3c;background:#faf5e9;font:16px/1.65 "PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(960px,94%);margin:clamp(12px,4vh,44px) auto 40px}header,.actions,.info,nav{display:flex;align-items:center;gap:10px}
+header,.info{justify-content:space-between}header{margin-bottom:16px}header b{font-size:clamp(16px,3vw,21px)}a{color:#22615b;text-underline-offset:4px;white-space:nowrap}
+button,input,select{font:inherit;color:inherit;border:1px solid #ccd9cd;background:white;border-radius:15px;padding:.6em .9em;min-width:0}
+button,select{cursor:pointer}button:disabled,select:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #bb6817;outline-offset:3px}nav{flex-wrap:wrap;margin:0 0 16px}nav>*{flex:1 0 0;text-align:center;padding:.6em .25em;white-space:nowrap}
+nav [aria-pressed="true"],.primary{background:#195b52;color:white;border-color:#195b52}
+section{border-radius:26px;background:#fffdf7;box-shadow:0 6px 24px #826a3311;overflow:hidden;border:1px solid #e9dfcb}
+.cover{position:relative;background:#25433d;min-height:130px;padding:22px 26px;display:flex;flex-direction:column;justify-content:end;color:white;isolation:isolate}
+.cover img,.cover:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.cover:after{z-index:-1;content:"";background:linear-gradient(75deg,#0b2d2cec,#133d3840 85%)}
+h1{font-size:clamp(22px,4vw,32px);line-height:1.32;margin:4px 0}
+.inner{padding:clamp(14px,3.2vw,28px)}.find{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}input,select,audio{width:100%}
+.info,footer{color:#4d6862;font-size:14px}.info{margin:14px 0 8px;flex-wrap:wrap}.info a{font-size:15px}
+article{font-size:clamp(21px,3.3vw,28px);line-height:1.86;margin-bottom:18px;min-height:4em}
+article button{display:inline;border:0;text-align:left;background:transparent;padding:0 .1em;border-radius:7px;line-height:inherit}
+article button.active{background:#ffe39a}article button.match:not(.active){box-shadow:inset 0 -3px #eab264}
+audio{display:block;border-radius:18px;margin:4px 0 14px}.actions{justify-content:center}.actions button{flex:1;max-width:190px;padding:.65em .3em}
+footer{text-align:center;padding:16px 8px}#problem{margin:10px 0 0;color:#964318}
+@media(max-width:630px){.find{grid-template-columns:1fr}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.cover{min-height:110px;padding:16px}header{gap:4px}header a{font-size:14px}.actions{gap:6px}article{line-height:1.75}.info{gap:5px}button,input,select{border-radius:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><b>溪溪和 Pika · 普通话试听</b><a href="./">回到冒险地图</a></header>
+<nav aria-label="选择故事"></nav>
+<section>
+<div class="cover"><img src="assets/dino0.webp" alt=""><span id="part"></span><h1></h1></div>
+<div class="inner">
+<div class="find"><input id="query" type="search" placeholder="在本书搜词，如「脚印」" aria-label="在本书中搜索"><select aria-label="选择录音"></select></div>
+<div class="info"><span id="count" role="status"></span><a id="share" href="#">本段链接</a></div>
+<article aria-label="点击文字从该句开始播放"></article>
+<audio controls preload="metadata" aria-label="正式版录音"></audio>
+<div class="actions"><button id="prev">上一段</button><button class="primary" id="replay">从头听</button><button id="next">下一段</button></div>
+<div id="problem" role="alert"></div>
+</div>
+</section>
+<footer>点一句话，从那里开始听。录音与游戏相同，默认原速播放。试听不会改变故事进度。</footer>
+</main>
+<script src="stories.js"></script>
+<script src="narration.js"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), audio=$('audio'), query=$('#query'), menu=$('select'), article=$('article');
+const zh=s=>s.split('|')[0];
+const tracks=Object.entries(NARRATION_ZH).flatMap(([text,[file,cues]])=>{
+  const [prefix,key]=file.split('-'),book=BOOKS.find(b=>b.id===prefix||b.id+'r'===prefix);
+  if(!book)return [];
+  const page=parseInt(key,10),idx=Number(key.slice(1));
+  let label,order,art=0;
+  if(page){
+    const variant=key.slice(String(page).length);
+    label='第 '+page+' 页'+({a:' · 分支一',b:' · 分支二',hint:' · 游戏提示',win:' · 游戏成功'}[variant]||'');
+    order=page*10+(['','a','b','hint','win'].indexOf(variant));art=book.pages[page-1].art;
+    if(Array.isArray(art))art=art[variant==='b'?1:0];
+  }else if(key.startsWith('s')){label='找一找 · '+zh(book.spots[idx][2]);order=200+idx;art=idx}
+  else if(key.startsWith('f')){label='图鉴 · '+zh(book.facts[idx]);order=300+idx}
+  else{label=key==='gift'?'纪念品':'亲子对话';order=key==='gift'?400:401}
+  return [{book,label,order,key,file,text,cues,id:book.id+'-'+key,art}];
+}).sort((a,b)=>a.order-b.order);
+const button=(parent,text,fn)=>{
+ const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;parent.append(b);return b;
+};
+let book,visible=[],current=null,generation=0;
+const tabs=BOOKS.map(b=>button($('nav'),zh(b.place),()=>{query.value='';choose(b)}));
+function playAt(seconds){
+ if(!current)return;
+ const token=generation;
+ const seek=()=>{if(token===generation)audio.currentTime=Math.max(0,seconds-.07)};
+ if(audio.readyState)seek();else audio.addEventListener('loadedmetadata',seek,{once:true});
+ audio.play().catch(err=>{if(token===generation&&err.name!=='AbortError')$('#problem').textContent='播放未开始，请点播放器中的播放按钮。'});
+}
+function show(i){
+ generation++;audio.pause();audio.removeAttribute('src');audio.load();
+ current=visible[i]||null;menu.selectedIndex=current?i:-1;
+ $('#prev').disabled=!current||i===0;$('#next').disabled=!current||i+1>=visible.length;
+ $('#replay').disabled=menu.disabled=!current;$('#share').hidden=!current;audio.hidden=!current;
+ audio.style.display=current?'block':'none';$('#problem').textContent='';article.replaceChildren();
+ $('#count').textContent=current?(i+1)+' / '+visible.length+' 段　·　点句子试听':'本书里没找到，试试别的词。';
+ $('h1').textContent=zh(book.title);$('#part').textContent=current?.label||'普通话试听';
+ $('.cover img').src='assets/'+book.id+(current?.art||0)+'.webp';
+ if(!current)return;
+ const hash='#'+current.id;
+ $('#share').href=hash;
+ if(location.hash!==hash)history.replaceState(null,'',hash);
+ const rows=current.text.match(/[^。！？.!?]+[。！？.!?]*[”’」"]*/gu);
+ rows.forEach((s,j)=>{
+   const b=button(article,s,()=>playAt(current.cues[j]));
+   if(query.value.trim()&&s.includes(query.value.trim()))b.classList.add('match');
+ });
+ audio.src='narration/zh/'+current.file+'.mp3';audio.playbackRate=1;
+}
+function choose(b,id){
+ book=b;
+ tabs.forEach((t,i)=>t.setAttribute('aria-pressed',String(BOOKS[i]===b)));
+ visible=tracks.filter(x=>x.book===book&&x.text.includes(query.value.trim()));
+ menu.replaceChildren();
+ for(const x of visible){
+  const o=document.createElement('option');o.textContent=x.label+'　'+x.text.slice(0,15)+(x.text.length>15?'…':'');menu.append(o)
+ }
+ show(Math.max(0,visible.findIndex(x=>x.id===id)));
+}
+function route(){
+ query.value='';
+ const first=tracks.find(t=>'#'+t.id===location.hash)||tracks.find(t=>t.id==='dino-1');
+ choose(first.book,first.id);
+}
+audio.ontimeupdate=()=>{
+ if(!current)return;
+ let j=0;
+ while(j+1<current.cues.length&&current.cues[j+1]<=audio.currentTime+.035)j++;
+ Array.from(article.children).forEach((b,i)=>b.classList.toggle('active',i===j))
+};
+audio.onerror=()=>{if(current&&audio.getAttribute('src'))$('#problem').textContent='录音没有加载成功，请检查网络后重试。'};
+menu.onchange=()=>show(menu.selectedIndex);
+query.oninput=()=>choose(book,current?.id);
+$('#prev').onclick=()=>show(menu.selectedIndex-1);
+$('#next').onclick=()=>show(menu.selectedIndex+1);
+$('#replay').onclick=()=>playAt(0);
+window.addEventListener('hashchange',route);
+route();
+</script>
+</body>
+</html>

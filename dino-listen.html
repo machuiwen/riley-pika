@@ -6,9 +6,9 @@
 </style></head><body>
 <main><section><header><img id="cover" alt="溪溪和黑柴犬皮卡一起在恐龙谷寻找线索"><div><span>溪溪和 Pika 的奇妙探险　／　旁白试听</span><h1>消失的恐龙蛋</h1></div></header>
 <div class="inner"><nav id="nav" aria-label="选择试听片段"></nav><article id="words" lang="zh-CN"></article>
-<div class="play"><button id="fresh" class="on">▶ 听新版</button><button id="old">▶ 听旧版</button></div>
+<div class="play"><button id="fresh" class="on">▶ 听初稿</button><button id="old">▶ 听旧版</button></div>
 <div class="run"><span id="time">0:00</span><input type="range" step="0.05" min="0" max="1" value="0" aria-label="播放进度"><button id="restart">从头听</button></div>
-<p id="hint" role="status">两版均为原速。切换版本会从本段开头播放。</p></div></section><footer>前四页 · 包含两条线索　｜　<a href="https://machuiwen.github.io/riley-pika/">返回冒险地图</a></footer></main>
+<p id="hint" role="status">这是早期对照样本。切换版本会从本段开头播放。</p></div></section><footer>早期对照样本　｜　<a href="listen.html#dino-2">听六本正式版</a>　｜　<a href="https://machuiwen.github.io/riley-pika/">返回冒险地图</a></footer></main>
 <script>
 const clips=[{"label": "① 开场", "picture": 0, "phrases": ["咔啦！", "溪溪刚翻开恐龙绘本，就和皮卡一起掉进了书里。", "咦，窝里的恐龙蛋呢？", "怎么只剩下一小片蛋壳了？"], "tracks": [{"src": "narration/zh/dinob-1.mp3", "cues": [0, 1.22, 5.91, 8.37]}, {"src": "narration/zh/dino-1.mp3", "cues": [0, 0.97, 6.39, 8.8]}]}, {"label": "② 皮卡", "picture": 0, "phrases": ["“我可没吃那颗蛋！”", "皮卡说完，把嘴巴闭得紧紧的。", "窝边有一串小脚印，草丛里传来沙沙声。", "先查哪条线索呢？", "看看脚印，还是听听动静？"], "tracks": [{"src": "narration/zh/dinob-2.mp3", "cues": [0, 2.06, 5.06, 9.28, 11.04]}, {"src": "narration/zh/dino-2.mp3", "cues": [0, 2.31, 5.6, 10.24, 12.18]}]}, {"label": "③ 看脚印", "picture": 1, "phrases": ["溪溪把手放在脚印旁边。", "“瞧，比我的手还小呢！”", "一串小脚印，弯弯曲曲地通向小溪。"], "tracks": [{"src": "narration/zh/dinob-3a.mp3", "cues": [0, 3.18, 6.36]}, {"src": "narration/zh/dino-3a.mp3", "cues": [0, 3.08, 5.71]}]}, {"label": "③ 听动静", "picture": 5, "phrases": ["皮卡竖起耳朵。", "沙沙，沙沙……扑通！", "一片大叶子滑进小溪，露出了藏在叶子下面的小脚印。"], "tracks": [{"src": "narration/zh/dinob-3b.mp3", "cues": [0, 1.91, 5.28]}, {"src": "narration/zh/dino-3b.mp3", "cues": [0, 1.65, 4.07]}]}, {"label": "④ 找一找", "picture": 1, "phrases": ["哎呀，皮卡也在泥地上踩了几脚！", "咱们要找的脚印有三个尖尖角。", "找出两个这样的脚印吧！"], "tracks": [{"src": "narration/zh/dinob-4.mp3", "cues": [0, 3.7, 7.08]}, {"src": "narration/zh/dino-4.mp3", "cues": [0, 3.99, 7.76]}]}];
 const art={"0": "assets/dino0.webp", "1": "assets/dino1.webp", "5": "assets/dino5.webp"};
@@ -24,7 +24,7 @@ function tick(){
  if(isFinite(a.duration))bar.max=a.duration;
  bar.value=t;by('time').textContent=clock(t);
 }
-function labels(){btn.forEach((b,i)=>{b.classList.toggle('on',mode===i);b.setAttribute('aria-pressed',String(mode===i));b.textContent=(mode===i&&started&&!a.paused?'Ⅱ 暂停':mode===i&&started&&a.currentTime>0&&!a.ended?'▶ 继续':'▶ 听')+(i?'旧版':'新版')})}
+function labels(){btn.forEach((b,i)=>{b.classList.toggle('on',mode===i);b.setAttribute('aria-pressed',String(mode===i));b.textContent=(mode===i&&started&&!a.paused?'Ⅱ 暂停':mode===i&&started&&a.currentTime>0&&!a.ended?'▶ 继续':'▶ 听')+(i?'旧版':'初稿')})}
 function play(){
  let id=++tickId;started=true;by('hint').textContent=help;a.playbackRate=1;
  a.play().then(()=>{if(id===tickId)labels()}).catch(()=>{if(id===tickId){by('hint').textContent='暂时无法播放，请再点一次试听。';labels()}})

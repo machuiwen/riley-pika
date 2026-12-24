@@ -81,15 +81,31 @@ const Studio = (() => {
       function quiet(){
         if(complete||key!==version)return;
         clearTimeout(timer);missing(lang);highlight(index);
+        // No voice is playing. Give the reader time to see silent subtitles.
         timer=setTimeout(advance,Math.max(1400,phrase.length*(lang==='zh-CN'?270:78)/rate));
       }
       if(!v || !globalThis.SpeechSynthesisUtterance){quiet();return}
       try{
         const u=current=new SpeechSynthesisUtterance(phrase);
         u.lang=lang;u.voice=v;u.rate=rate;u.pitch=1.04;
-        u.onstart=()=>{if(key===version)highlight(index)};
+        // Wait for the device to finish. A character count is not a speech deadline.
+        // Recover if the engine never starts or forgets to send its end event.
+        let started=false;
+        const checkVoice=()=>{
+          if(key!==version||complete||current!==u)return;
+          if(synth.speaking||synth.paused){
+            timer=setTimeout(checkVoice,3000);return;
+          }
+          u.onend=u.onerror=u.onstart=null;
+          if(started){advance();return}
+          synth.cancel();quiet();
+        };
+        u.onstart=()=>{
+          if(key!==version||complete||current!==u)return;
+          started=true;highlight(index);
+        };
         u.onend=advance;u.onerror=quiet;
-        timer=setTimeout(()=>{if(key===version&&!complete){u.onend=u.onerror=null;synth.cancel();quiet()}},Math.max(8000,phrase.length*560/rate));
+        timer=setTimeout(checkVoice,10000);
         synth.speak(u);
       }catch{quiet()}
     }
