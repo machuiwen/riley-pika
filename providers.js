@@ -15,7 +15,49 @@ const Studio = (() => {
         || subset.find(v=>v.lang.replace('_','-')===lang)
         || subset.find(v=>!/(HK|Hant)/i.test(v.lang));
   }
+  // One MP3 per complete scene. Only the exact reviewed script selects a clip.
+  // Reuse the element across taps, including iOS, and detach every stale handler.
+  let player=null,watchdog;
+  function releaseRecording(){
+    clearTimeout(watchdog);
+    if(!player)return;
+    player.onplaying=player.ontimeupdate=player.onended=player.onerror=player.onwaiting=null;
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+  }
+  function playRecording([name,cues],key,rate,highlight,finish,fallback){
+    let live=true,last=-1;
+    const close=cb=>{
+      if(!live||key!==version)return;
+      live=false;releaseRecording();cb();
+    };
+    const fail=()=>close(fallback);
+    const watch=()=>{clearTimeout(watchdog);watchdog=setTimeout(fail,8500)};
+    try{
+      player ||= new Audio();
+      const a=player;
+      a.preload='auto';
+      a.src='narration/zh/'+name+'.mp3';
+      a.defaultPlaybackRate=a.playbackRate=rate;
+      a.preservesPitch=true;
+      const tick=()=>{
+        if(!live||key!==version)return;
+        let j=0;
+        while(j+1<cues.length && a.currentTime>=cues[j+1])j++;
+        if(j!==last){last=j;highlight(j)}
+      };
+      a.onplaying=()=>{clearTimeout(watchdog);a.playbackRate=rate;tick()};
+      a.ontimeupdate=tick;
+      a.onwaiting=watch;
+      a.onerror=fail;
+      a.onended=()=>close(finish);
+      watch();
+      a.play()?.catch(fail);
+    }catch{fail()}
+  }
   function stop(){
+    releaseRecording();
     version++; clearTimeout(timer);
     if(current){current.onend=current.onerror=current.onstart=null;current=null}
     synth?.cancel();
@@ -51,7 +93,13 @@ const Studio = (() => {
         synth.speak(u);
       }catch{quiet()}
     }
-    next();
+    const count=lines.findIndex(line=>line.lang!=='zh-CN');
+    const length=count<0?lines.length:count;
+    const words=lines.slice(0,length).map(line=>line.phrase).join('');
+    const clip=words&&globalThis.NARRATION_ZH?.[words];
+    if(clip&&typeof Audio==='function'){
+      playRecording(clip,key,rate,highlight,()=>{i=length;next()},next);
+    }else next();
   }
   const images = {scene:(id,art)=>'assets/'+id+art+'.webp'};
   // An AI planner can only choose reviewed motifs. No generated prose is rendered.
@@ -70,13 +118,13 @@ const Studio = (() => {
   async function bedtime(storyId,ending){
     const plan=await stories.generate({storyId,ending});
     if(!approved(plan))throw Error('Unapproved story plan');
-    const visitors={bird:['一只小蓝鸟','A little bluebird','🐦'],star:['一颗迷路的星星','A wandering star','⭐'],cloud:['一朵棉花云','A cottony cloud','☁️']};
-    const gifts={bell:['银铃','a silver bell','🔔','叮铃','a little chime'],leaf:['叶子','a leaf','🍃','沙沙','a soft rustle'],seed:['种子','a seed','🌱','咚咚','a gentle tap']};
-    const v=visitors[plan.visitor], g=gifts[plan.object];
-    return {symbol:v[2]+g[2],line:v[0]+'停在窗边，送来一颗会唱歌的宝贝。原来是'+g[0]+'！它唱着“'+g[3]+'”。一起给它找张小床吧。|'+v[1]+' came to the window with '+g[1]+'. It made '+g[4]+'. Where can it sleep?',
-      answers:['🧢 溪溪的帽子|Riley’s hat','🐕 Pika 的尾巴|Pika’s tail'],
-      ends:['溪溪把帽子倒过来，铺上月光。'+g[0]+'轻轻唱着，连小蓝天也睡了。|Riley lined her hat with moonlight. The song got softer and softer. Even the sky fell asleep.',
-      'Pika 把尾巴卷成小窝。“'+g[3]+'。”他跟着哼，哼着哼着变成了小呼噜。|Pika curled his tail into a bed. He hummed along until his hum turned into a tiny snore.']};
+    const visitors={bird:['一只小蓝鸟','A little bluebird','🐦'],star:['一颗小星星','A wandering star','⭐'],cloud:['一朵棉花云','A cottony cloud','☁️']};
+    const gifts={bell:['小银铃','a silver bell','🔔','叮铃','a little chime'],leaf:['叶子','a leaf','🍃','沙沙','a soft rustle'],seed:['种子','a seed','🌱','咚咚','a gentle tap']};
+    const v=visitors[plan.visitor], g=gifts[plan.object], unit={bell:'一只',leaf:'一片',seed:'一粒'}[plan.object];
+    return {symbol:v[2]+g[2],line:v[0]+'来到窗边，送来'+unit+g[0]+'。“'+g[3]+'，'+g[3]+'。”咦，'+g[0]+'会唱歌呢！一起给它找张小床吧。|'+v[1]+' came to the window with '+g[1]+'. It made '+g[4]+'. Where can it sleep?',
+      answers:['🧢 溪溪的帽子|Riley’s hat','🐕 皮卡的尾巴|Pika’s tail'],
+      ends:['溪溪把帽子倒过来，铺上一层月光。'+g[0]+'躺在里面，轻轻唱着歌。连窗外的月亮都听得睡着了。|Riley lined her hat with moonlight. The song got softer and softer. Even the sky fell asleep.',
+      '皮卡把尾巴卷成一个小窝，让'+g[0]+'躺在里面。他跟着哼了几声，哼着哼着，就打起了小呼噜。|Pika curled his tail into a bed. He hummed along until his hum turned into a tiny snore.']};
   }
   return {voice:{read,stop,voiceFor},images,stories,bedtime,approved};
 })();

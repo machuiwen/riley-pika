@@ -21,3 +21,9 @@
 ## 发布
 
 默认分支为 main，GitHub Pages 从仓库根目录发布，无需构建。内容更新后递增 sw.js 的缓存版本。站点目录另由 machuiwen.github.io 中的 apps.js 和 icons/riley-pika.svg 管理。
+
+## 普通话录音
+
+narration.js 中的 NARRATION_ZH 以完整中文文案为键，值为文件名（不含扩展名）和每个字幕短句开始的秒数。选择页应将两个选项连成“选项一，还是选项二？”接在正文后面。声音文件存放于 narration/zh/，每个场景或分支单独一个 MP3。变更文案后，没有对应录音的句子会自动回退到设备语音。预录文件无法播放时也会回退。英文使用设备上的本地语音。
+
+更新清单后递增 sw.js 中的 version。替换同名 MP3 还要修改 mediaCache。发布时只提交可播放的 MP3 和公开文案，不要上传工作区音色标识、生成凭据、原始录音工程或家庭素材。听校安排见 VOICE-REVIEW.md。

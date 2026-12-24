@@ -5,7 +5,7 @@ const defaults={lang:'zh',rate:.9,voice:true,sound:true,fx:true,motion:true,save
 let state={...defaults},storageOK=true;
 try{Object.assign(state,JSON.parse(localStorage.getItem(storageKey)||'{}'))}catch{storageOK=false}
 let book=null,run=null,gameStep=0,feedback='',timer,challenge,objectUrls=[],screen='map',speaking=false,noticeGiven=false;
-const persist=()=>{try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{storageOK=false;toast(t('这次进度只保留到关掉页面。|Progress lasts until this page closes.'))}};
+const persist=()=>{try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{storageOK=false;toast(t('关掉页面后，这次的进度就不会保留了。|Progress lasts until this page closes.'))}};
 const t=s=>(s||'').split('|')[state.lang==='en'?1:0]||s;
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const dual=s=>state.lang==='bi'?esc(s.split('|')[0])+'<small>'+esc(s.split('|')[1])+'</small>':esc(t(s));
@@ -55,14 +55,18 @@ function phrases(s){
  const pair=s.split('|'),langs=state.lang==='bi'?[0,1]:[state.lang==='en'?1:0];
  return langs.flatMap(j=>((pair[j]||pair[0]).match(/[^。！？.!?]+[。！？.!?]*[”’」"]*/gu)||[pair[j]]).map(p=>({phrase:p.trim(),lang:j?'en-US':'zh-CN'}))).filter(p=>p.phrase)
 }
-function say(s,force=false,useCaptions=false,then){
+function say(s,force=false,useCaptions=false,then,prompt){
  stop();if(!state.sound||(!state.voice&&!force))return;
- let lines=phrases(s);
+ const main=phrases(s).map((line,index)=>({...line,index}));
+ const questions=prompt?phrases(prompt).map(line=>({...line,index:-1})):[];
+ // The recorded Mandarin question belongs to its page. In bilingual mode play
+ // each language once, keeping caption indexes tied to the visible text.
+ const lines=['zh-CN','en-US'].flatMap(lang=>[...main,...questions].filter(line=>line.lang===lang));
  const nodes=useCaptions?Array.from((modal.open?modal:world).querySelectorAll('.subtitle span')):[];
  speaking=true;$('.speaker')?.classList.add('talking');
- Studio.voice.read(lines,{rate:state.rate,highlight:i=>{nodes.forEach((n,j)=>n.classList.toggle('reading',i===j));if(nodes[i]){const a=nodes[i].closest('.subtitle');if(a.scrollHeight>a.clientHeight)a.scrollTop=nodes[i].offsetTop-4}},
+ Studio.voice.read(lines,{rate:state.rate,highlight:idx=>{const i=lines[idx]?.index??-1;nodes.forEach((n,j)=>n.classList.toggle('reading',i===j));if(nodes[i]){const a=nodes[i].closest('.subtitle');if(a.scrollHeight>a.clientHeight)a.scrollTop=nodes[i].offsetTop-4}},
  done:()=>{speaking=false;$('.speaker')?.classList.remove('talking');then?.()},
- missing:()=>{if(!noticeGiven){noticeGiven=true;toast(t('未找到本地语音，已开启字幕跟读。|Local voice unavailable. Following captions instead.'))}}})
+ missing:()=>{if(!noticeGiven){noticeGiven=true;toast(t('设备上没有可用的朗读语音，先跟着字幕看吧。|Local voice unavailable. Following captions instead.'))}}})
 }
 function closeDialog(){
  stop();modal.close();modal.innerHTML='';objectUrls.forEach(u=>URL.revokeObjectURL(u));objectUrls=[];
@@ -130,10 +134,12 @@ function subtitles(line){
 }
 function readPage(force=false){
  const n=current(),s=feedback||lineFor(n);
- say(s,force,true,()=>{if(n.choices&&!modal.open&&book&&n===current()){
-   const a=n.choices.map(x=>x.slice(x.indexOf(' ')+1).split('|'));
-   say(a[0][0]+'，还是'+a[1][0]+'？|'+a[0][1]+', or '+a[1][1]+'?',force)
- }})
+ let prompt;
+ if(!feedback&&n.choices){
+   const [a,b]=n.choices.map(x=>x.slice(x.indexOf(' ')+1).split('|'));
+   prompt=a[0]+'，还是'+b[0]+'？|'+a[1]+', or '+b[1]+'?';
+ }
+ say(s,force,true,undefined,prompt)
 }
 function renderPage(speak=true){
  closeDialog();screen='reader';preferences();capture();audio();
@@ -169,7 +175,7 @@ function fitScene(){
  z.hidden=!!$('.game');z.style.top=Math.min((fh+h)/2-28,Math.max((fh-h)/2+64,y*fh/100))+'px'
 }
 function gameBoard(g){
- const names={track:'三趾印|Three toes',paw:'狗爪印|Paw print',leaf:'叶子|Leaf'};
+ const names={track:'三趾脚印|Three toes',paw:'狗爪印|Paw print',leaf:'叶子|Leaf'};
  return '<div class="game"><div class="gameRow">'+g.items.map((item,i)=>button('item-'+i,iconPaths[item]?icon(item):item,names[item]||item,'tile '+(g.order.slice(0,gameStep).includes(i)&&!g.order.slice(gameStep).includes(i)?'used':''))).join('')+'</div><div class="dots">'+g.order.map((_,i)=>'<i class="'+(i<gameStep?'lit':'')+'"></i>').join('')+'</div></div>'
 }
 function tapGame(i){
@@ -200,9 +206,9 @@ function ending(){
  const i=BOOKS.indexOf(book),pic=Studio.images.scene(book.id,book.pages.at(-1).art);
  world.innerHTML=`<section class="ending" style="background-image:linear-gradient(#003d5650,#01283b99),url('${pic}')"><div class="keepsake">
  ${gift(i)}<h1>${dual(book.gift)}</h1><p>${dual('收进我的图鉴啦！|Saved in my journal!')}</p>
- <div class="actions">${pill('journal',icon('book'),'看图鉴|Journal','gold')}${pill('map',icon('map'),'回地图|Map')}</div>
+ <div class="actions">${pill('journal',icon('book'),'看图鉴|Journal','gold')}${pill('map',icon('map'),'回到地图|Map')}</div>
  <div class="actions">${pill('again',icon('replay'),'再玩一次|Play again','subtle')}${pill('talk',icon('chat'),'一起聊聊|Let’s talk','subtle')}</div>
- <div class="actions">${state.extra?pill('bonus',icon('star'),'晚安小剧场|Bedtime tale','mint'):''}${state.family?pill('familyView',icon('play'),'家人晚安|Family time','mint'):''}</div>
+ <div class="actions">${state.extra?pill('bonus',icon('star'),'晚安小剧场|Bedtime tale','mint'):''}${state.family?pill('familyView',icon('play'),'家人说晚安|Family time','mint'):''}</div>
  </div></section>`;say(book.gift.split('|')[0]+'，收进图鉴啦！|'+book.gift.split('|')[1]+', saved in your journal!')
 }
 function journal(){
@@ -227,28 +233,28 @@ function pauseMenu(){
 function gate(){
  const a=5+Math.floor(Math.random()*5),b=4+Math.floor(Math.random()*5);challenge=a+b;
  const values=[challenge,challenge+2,challenge-1];values.unshift(...values.splice(Math.floor(Math.random()*3)));
- pop('家长模式|Grown-ups','<p class="hint">'+t('请大人帮忙算一算|Ask a grown-up to solve this')+'</p><h2 class="math">'+a+' ＋ '+b+' = ?</h2><div class="actions">'+values.map(v=>button('answer-'+v,v,String(v),'circle')).join('')+'</div>')
+ pop('家长模式|Grown-ups','<p class="hint">'+t('请大人帮忙算一算。|Ask a grown-up to solve this')+'</p><h2 class="math">'+a+' ＋ '+b+' = ?</h2><div class="actions">'+values.map(v=>button('answer-'+v,v,String(v),'circle')).join('')+'</div>')
 }
 function parents(){
  const toggle=(key,label)=>'<div class="setting"><span>'+t(label)+'</span>'+button('toggle-'+key,state[key]?t('开|On'):t('关|Off'),label,'switch '+(state[key]?'selected':''),'aria-pressed="'+state[key]+'"')+'</div>';
  const missing=[['zh-CN','中文'],['en-US','English']].filter(([lang])=>!Studio.voice.voiceFor(lang)).map(x=>x[1]);
  pop('家长模式|Grown-ups','<div class="settings">'+toggle('voice','自动朗读|Auto narration')+
  '<div class="setting"><span>'+t('朗读速度|Reading speed')+'</span><div class="tabs">'+[.75,.9,1,1.2].map(r=>button('rate-'+r,r+'×',r+'×','menuBtn '+(state.rate===r?'selected':''))).join('')+'</div></div>'+
- (missing.length?'<p class="hint">'+t('缺少本地语音，请在设备的语音设置中下载。|Install missing device voices in system speech settings.')+' '+missing.join(' / ')+'</p>':'')+
- toggle('fx','环境声和音效|Ambience and sounds')+toggle('motion','画面动画|Animation')+toggle('extra','结尾加一段晚安小剧场|Extra bedtime tale')+
- '<p class="hint">'+t('小剧场只在本机组合已审核的故事片段。每次读完可以停下来，和孩子聊聊。|The extra tale combines reviewed passages on this device. Take a break to talk together after a story.')+'</p>'+
- '<div class="actions">'+pill('family',icon('paw'),'家庭相册与录音|Family media')+pill('sample',icon('sound'),'试听|Test voice','gold')+'</div>'+
- '<p class="hint">'+t('进度与素材仅存于本浏览器。清除网站数据后会丢失。|Progress and media stay in this browser. Clearing site data removes them.')+'</p></div>','wide')
+ (missing.length?'<p class="hint">'+t('缺少以下语言的朗读语音，请在设备的语音设置里下载。|Install missing device voices in system speech settings.')+' '+missing.join(' / ')+'</p>':'')+
+ toggle('fx','环境声和音效|Ambience and sounds')+toggle('motion','画面动画|Animation')+toggle('extra','故事结束后显示晚安小剧场|Extra bedtime tale')+
+ '<p class="hint">'+t('晚安小剧场会在本机把已审核的片段组合成小故事。读完后，可以和孩子聊一聊。|The extra tale combines reviewed passages on this device. Take a break to talk together after a story.')+'</p>'+
+ '<div class="actions">'+pill('family',icon('paw'),'家庭照片、录音和视频|Family media')+pill('sample',icon('sound'),'试听|Test voice','gold')+'</div>'+
+ '<p class="hint">'+t('故事进度和家庭素材只保存在这台设备的当前浏览器里。清除网站数据也会删除这些内容。|Progress and media stay in this browser. Clearing site data removes them.')+'</p></div>','wide')
 }
 async function family(edit){
- const rows=[['image','照片|Photo','image/png,image/jpeg,image/webp'],['audio','声音|Voice','audio/*'],['video','视频|Video','video/*']];
+ const rows=[['image','照片|Photo','image/png,image/jpeg,image/webp'],['audio','录音|Voice','audio/*'],['video','视频|Video','video/*']];
  pop('家人说晚安|Family good night','<div id="family"></div>','wide');
  const holder=$('#family');
  try{
   const files=await Promise.all(rows.map(([k])=>Family.file(k)));
   if(!holder.isConnected)return;
   state.family=files.some(Boolean);persist();
-  holder.innerHTML=(edit?'<p class="hint">'+t('每类一份，最大 24 MB。仅保存在这台设备，故事结束时可打开。|One per type, up to 24 MB each. Local only. Available after a story.')+'</p>':'')+rows.map(([k,label,accept],i)=>{
+  holder.innerHTML=(edit?'<p class="hint">'+t('照片、录音和视频各可保存一份，每份不超过 24 MB。文件只保存在本机，故事结束后可以打开。|One per type, up to 24 MB each. Local only. Available after a story.')+'</p>':'')+rows.map(([k,label,accept],i)=>{
    let media='';
    if(files[i]){
     const u=URL.createObjectURL(files[i]);objectUrls.push(u);
@@ -256,14 +262,14 @@ async function family(edit){
    }
    return '<div class="media">'+media+(edit?'<label class="menuBtn">'+t(label)+' ＋<input type="file" data-kind="'+k+'" accept="'+accept+'"></label>'+(media?pill('remove-'+k,icon('close'),'移除|Remove','subtle'):''):'')+'</div>'
   }).join('')+(edit?'<div class="actions">'+pill('parents',icon('settings'),'返回设置|Settings')+'</div>':'')
- }catch{holder.textContent=t('此浏览器无法保存素材，请使用普通浏览窗口。|Storage is unavailable. Try a regular browser window.')}
+ }catch{holder.textContent=t('当前窗口无法保存家庭素材。请尝试在普通浏览窗口中打开。|Storage is unavailable. Try a regular browser window.')}
 }
 let little;
 async function bonus(){
  try{
   little=await Studio.bedtime(book.id,run.picks.at(-1));
   pop('晚安小剧场|A bedtime tale','<div class="symbol">'+little.symbol+'</div>'+subtitles(little.line)+'<div class="options">'+little.answers.map((s,i)=>choiceButton(s,i,'coda')).join('')+'</div>','wide');say(little.line,false,true)
- }catch{toast(t('这一段暂时不能播放。|That extra tale is unavailable.'))}
+ }catch{toast(t('暂时打不开这段晚安小剧场。|That extra tale is unavailable.'))}
 }
 function resume(){
  closeDialog();audio();if(screen==='reader')readPage();
@@ -271,7 +277,7 @@ function resume(){
 function redraw(){closeDialog();if(screen==='map')home();else if(screen==='reader')renderPage();else ending()}
 async function full(){
  try{const el=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen||document.webkitExitFullscreen).call(document);else await (el.requestFullscreen||el.webkitRequestFullscreen).call(el)}
- catch{toast(t('可从 Safari 分享菜单添加到主屏幕，全屏打开。|In Safari, use Share and Add to Home Screen for a full-screen view.'))}
+ catch{toast(t('在 Safari 的“分享”菜单中选择“添加到主屏幕”，再从主屏幕打开，试试全屏浏览。|In Safari, use Share and Add to Home Screen for a full-screen view.'))}
 }
 document.addEventListener('click',async e=>{
  const target=e.target.closest('button[data-do]');if(!target)return;
@@ -306,7 +312,7 @@ document.addEventListener('click',async e=>{
  case 'sample':if(!state.sound){state.sound=true;persist();const old=world.querySelector('[data-do=sound]');if(old)old.outerHTML=sounds()}say('晚安，溪溪。明天一起去探险吧！|Good night, Riley. Let’s explore together tomorrow!',true);break;
  case 'family':family(true);break;
  case 'familyView':family(false);break;
- case 'remove':pop('移除素材？|Remove this file?','<div class="actions">'+pill('family',icon('close'),'保留|Keep')+pill('delete-'+arg,icon('check'),'确认移除|Remove')+'</div>');break;
+ case 'remove':pop('要移除这份素材吗？|Remove this file?','<div class="actions">'+pill('family',icon('close'),'保留|Keep')+pill('delete-'+arg,icon('check'),'确认移除|Remove')+'</div>');break;
  case 'delete':try{await Family.file(arg,null);family(true)}catch{toast(t('移除失败|Could not remove file'))}break;
  case 'talk':pop('一起聊聊|Let’s talk',subtitles(book.talk));say(book.talk,false,true);break;
  case 'bonus':bonus();break;
@@ -314,7 +320,7 @@ document.addEventListener('click',async e=>{
  }
 });
 document.addEventListener('change',async e=>{
- const k=e.target.dataset.kind,f=e.target.files?.[0];if(k&&f){try{await Family.file(k,f);family(true)}catch{toast(t('请选取 24 MB 以内可播放的素材。|Choose a supported file under 24 MB.'))}}
+ const k=e.target.dataset.kind,f=e.target.files?.[0];if(k&&f){try{await Family.file(k,f);family(true)}catch{toast(t('无法保存。请选择支持的照片、录音或视频，每份不超过 24 MB。|Choose a supported file under 24 MB.'))}}
 });
 modal.addEventListener('cancel',e=>{e.preventDefault();resume()});
 modal.addEventListener('click',e=>{if(e.target===modal)resume()});
